@@ -1,0 +1,19 @@
+PASTA DE FOTOS DA LOJA BRAPIM
+=============================
+
+Coloque aqui as fotos da loja:
+
+  produtos/    -> fotos dos produtos
+  categorias/  -> fotos das categorias
+  banners/     -> banners e imagens da página inicial
+  logo/        -> logo da Brapim (ícone, nome e completo)
+
+Dicas:
+- Use nomes simples, sem espaço nem acento: luminaria-pendente.jpg
+- Formatos: .jpg, .png ou .webp (de preferência até 500 KB)
+- Fotos de produto ficam melhores quadradas (ex.: 1000x1000)
+
+Para usar no painel (Admin > Produtos > editar), no campo
+"…ou URL / caminho da imagem", escreva:
+
+  /fotos/produtos/luminaria-pendente.jpg

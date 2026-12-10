@@ -21,7 +21,9 @@ function el(id, fn) {
 // Texto com link (Instagram/WhatsApp): troca o href mantendo o estilo do texto
 function definirLink(e, url) {
   if (!url) {
-    e.hide();
+    // collapse (e nao hide) para nao deixar espaco em branco no lugar
+    if (typeof e.collapse === 'function') e.collapse();
+    else e.hide();
     return;
   }
   if ('link' in e) {
