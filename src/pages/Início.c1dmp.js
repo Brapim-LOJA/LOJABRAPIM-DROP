@@ -1,55 +1,129 @@
-// Depoimentos rodando: 3 por vez no computador, 1 no celular, troca a cada 5s
+
 import wixWindow from 'wix-window-frontend';
 
-const INTERVALO_MS = 5000;
-const FADE_MS = 300;
+// ==========================================
+// BRAPIM | CARROSSEL DE DEPOIMENTOS
+// ==========================================
 
-$w.onReady(function () {
+const CONFIG = {
+  INTERVALO: 5000,
+  FADE: 300,
+  DESKTOP: 3,
+  MOBILE: 1
+};
+
+$w.onReady(async function () {
   const ds = $w('#depoimentosDataset');
   const lista = $w('#repeaterDepoimentos');
+  const area = $w('#areaDepoimentos');
 
   let timer = null;
   let trocando = false;
   let pausado = false;
+  let ativo = true;
 
-  ds.onReady(async () => {
-    if (wixWindow.formFactor === 'Mobile') {
-      await ds.setPageSize(1);
-    }
-
-    // Sem paginação possível (poucos depoimentos): não precisa girar
-    if (ds.getTotalCount() <= ds.getPageSize()) return;
-
-    async function proximo() {
-      if (trocando || pausado) return;
-      trocando = true;
-      try {
-        await lista.hide('fade', { duration: FADE_MS });
-        if (ds.hasNextPage()) await ds.nextPage();
-        else await ds.loadPage(1);
-      } catch (err) {
-        console.error('Erro ao trocar depoimentos:', err);
-      } finally {
-        // sempre reexibe, mesmo se der erro
-        lista.show('fade', { duration: FADE_MS });
-        trocando = false;
-      }
-    }
-
-    function iniciar() {
-      if (timer) return;
-      timer = setInterval(proximo, INTERVALO_MS);
-    }
-
-    function parar() {
-      clearInterval(timer);
+  // Limpa o temporizador
+  function limparTimer() {
+    if (timer !== null) {
+      clearTimeout(timer);
       timer = null;
     }
+  }
 
-    // Pausa quando o usuário passa o mouse (desktop)
-    lista.onMouseIn(() => { pausado = true; });
-    lista.onMouseOut(() => { pausado = false; });
+  // Agenda a próxima troca
+  function agendarProximo() {
+    limparTimer();
 
-    iniciar();
-  });
+    if (!ativo || pausado || trocando) return;
+
+    timer = setTimeout(proximo, CONFIG.INTERVALO);
+  }
+
+  // Troca a página de depoimentos
+  async function proximo() {
+    if (!ativo || pausado || trocando) return;
+
+    trocando = true;
+    limparTimer();
+
+    try {
+      await lista.hide('fade', {
+        duration: CONFIG.FADE
+      });
+
+      if (ds.hasNextPage()) {
+        await ds.nextPage();
+      } else {
+        await ds.loadPage(1);
+      }
+
+    } catch (erro) {
+      console.error(
+        'BRAPIM | Erro ao trocar depoimentos:',
+        erro
+      );
+
+    } finally {
+      try {
+        await lista.show('fade', {
+          duration: CONFIG.FADE
+        });
+      } catch (erro) {
+        console.error(
+          'BRAPIM | Erro na animação:',
+          erro
+        );
+      }
+
+      trocando = false;
+      agendarProximo();
+    }
+  }
+
+  // Inicialização
+  try {
+    // Aguarda o carregamento do CMS
+    await new Promise(resolve => ds.onReady(resolve));
+
+    // Define a quantidade por dispositivo
+    const tamanhoPagina =
+      wixWindow.formFactor === 'Mobile'
+        ? CONFIG.MOBILE
+        : CONFIG.DESKTOP;
+
+    await ds.setPageSize(tamanhoPagina);
+
+    // Sem depoimentos reais: esconde a seção inteira
+    if (ds.getTotalCount() === 0) {
+      ativo = false;
+      area.collapse();
+      return;
+    }
+
+    // Verifica se existem depoimentos suficientes
+    if (ds.getTotalCount() <= tamanhoPagina) {
+      return;
+    }
+
+    // Pausa ao entrar na seção
+    area.onMouseIn(() => {
+      pausado = true;
+      limparTimer();
+    });
+
+    // Retoma ao sair da seção
+    area.onMouseOut(() => {
+      pausado = false;
+      agendarProximo();
+    });
+
+    // Inicia a rotação automática
+    agendarProximo();
+
+  } catch (erro) {
+    console.error(
+      'BRAPIM | Falha na inicialização:',
+      erro
+    );
+  }
 });
